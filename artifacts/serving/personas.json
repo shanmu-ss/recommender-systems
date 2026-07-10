@@ -1,0 +1,30 @@
+{
+ "power": {
+  "uidx": 139299,
+  "label": "Power user",
+  "desc": "50+ games on record",
+  "username": "rock3tz",
+  "n_train": 305
+ },
+ "indie": {
+  "uidx": 125579,
+  "label": "Indie fan",
+  "desc": "indie-heavy history",
+  "username": "edderiofer",
+  "n_train": 20
+ },
+ "f2p": {
+  "uidx": 140614,
+  "label": "F2P player",
+  "desc": "free-to-play regular",
+  "username": "shietheadmcgee",
+  "n_train": 13
+ },
+ "light": {
+  "uidx": 37229,
+  "label": "Light user",
+  "desc": "5-9 interactions",
+  "username": "FrozenWhirl",
+  "n_train": 6
+ }
+}

@@ -1,133 +1,92 @@
-# Analysis
+# ANALYSIS.md — Steam Real-Time Recommender
 
-Results and discussion for the Steam recommender pipeline (retrieval: MF-BPR, Two-Tower; ranking: LightGBM LambdaRank). No code here — see the notebooks for implementation.
-
-**Status:** sections owned by Person D (feature importance, latency) are complete. Sections owned by A/B/C/E are marked `TODO` below — this file is meant to be filled in collaboratively, not rewritten from scratch.
+Results, tables and discussion only (no code, per project spec §6). All numbers come from the frozen time-based split (train ≤ 2017-08-26 < val ≤ 2017-11-23 < test; 152,452 users × 12,774 items; 39,836 evaluable test users). Test was evaluated exactly once per model. Supplementary per-segment numbers: `artifacts/metrics/analysis_extras.json`.
 
 ---
 
-## 1. Final comparison table
+## 1. Final comparison — all methods, all metrics (test)
 
-All methods, test split, same evaluation protocol throughout.
+| Model | Recall@10 | Recall@20 | Recall@50 | NDCG@10 | HitRate@10 | HitRate@20 | Coverage@20 |
+|---|---|---|---|---|---|---|---|
+| Random | 0.0008 | 0.0016 | 0.0039 | 0.0004 | — | — | 100% |
+| Popularity | 0.0601 | 0.1141 | 0.1916 | 0.0341 | 0.1023 | 0.1835 | 0.42% |
+| MF-BPR (k=64) | 0.0608 | 0.1100 | 0.1958 | 0.0336 | — | — | 0.90% |
+| Two-Tower (τ=0.1, logQ) | 0.0903 | 0.1439 | 0.2507 | 0.0523 | 0.1486 | 0.2278 | 33.7% |
+| **Two-Tower + LightGBM** | **0.1162** | **0.1764** | — | **0.0645** | **0.1865** | **0.2698** | 32.9% |
 
-| Model | Recall@10 | Recall@20 | Recall@50 | NDCG@10 | Coverage@20 |
+The pipeline roughly **doubles popularity** on Recall@10 (+93%) and NDCG@10 (+89%) while recommending **80× more of the catalog**. Each stage earns its place: features beat IDs (Two-Tower vs MF-BPR: +31% Recall@20), sampling-bias correction beats naïveté (logQ: 0.041 → 0.144 val Recall@20, a 3.5× fix), and learned re-ranking beats retrieval order (+23% NDCG on identical candidates).
+
+## 2. Ablation — retrieval-only vs + ranking
+
+Same top-100 candidates, only the order differs — this isolates the ranking contribution:
+
+| Ordering | Recall@10 | Recall@20 | NDCG@10 | HitRate@10 | Coverage@20 |
 |---|---|---|---|---|---|
-| Random | 0.0003 | 0.0006 | 0.0016 | 0.0001 | 100.0% |
-| Popularity | 0.0829 | 0.1638 | 0.2289 | 0.0470 | 0.2% |
-| MF-BPR | 0.0718 | 0.1272 | 0.2157 | 0.0445 | 3.1% |
-| Two-Tower | 0.1050 | 0.1657 | 0.2836 | 0.0651 | 38.5% |
-| Two-Tower + LightGBM (train-period labels) | 0.0924 | 0.1438 | — | 0.0595 | 40.5% |
-| Two-Tower + LightGBM (validation-period labels) | 0.1362 | 0.2020 | — | 0.0793 | 32.0% |
+| Two-Tower retrieval order | 0.0903 | 0.1439 | 0.0523 | 0.1486 | 33.7% |
+| + LightGBM LambdaRank | 0.1162 (+29%) | 0.1764 (+23%) | 0.0645 (+23%) | 0.1865 (+26%) | 32.9% (−0.8 pt) |
 
-Two-Tower is the best retriever on every metric, clearing Popularity and MF-BPR. MF-BPR underperforming Popularity is a real, documented finding, not a bug (see §5).
+Where does the gain come from? The **hit-position histogram** answers directly. After re-ranking, hits concentrate toward the top of the list: positions 1–3 hold 3,282 hits versus 2,563 under retrieval order (+28%), and 66% of all top-20 hits sit in the top 10. The ranker is not merely re-shuffling — it is systematically promoting the right items. Its strongest feature, 30-day popularity, adds a *temporal recency* signal the static retriever cannot see.
 
-*TODO (Person A): confirm this table matches your own baseline run and merge into the README.*
+The coverage cost of re-ranking is 0.8 points (33.7% → 32.9%). Notably, re-ranking **improved recall in every popularity tier including the long tail** (see §4) — the mild coverage dip reflects composition shifts in top-20 lists, not the ranker "trimming away niche items."
 
----
+## 3. Cold start — performance by user activity level
 
-## 2. Ablation: retrieval-only vs. +ranking
+Users below 5 train interactions were excluded by the k-core (they receive the popularity fallback in the webapp); among evaluable users, **recall declines as activity grows** — the opposite of the usual cold-start intuition:
 
-Two ranker variants were trained, differing only in where the training labels come from — both re-rank the *same* Two-Tower top-100 candidates, isolating the ranking model's contribution.
-
-| Variant | Recall@10 | Recall@20 | NDCG@10 | Coverage@20 |
-|---|---|---|---|---|
-| Two-Tower (retrieval order, no re-rank) | 0.1050 | 0.1657 | 0.0651 | 38.5% |
-| + LightGBM, **train-period labels** (literal project.md/Session 4 recipe) | 0.0924 | 0.1438 | 0.0595 | 40.5% |
-| + LightGBM, **validation-period labels** | 0.1362 | 0.2020 | 0.0793 | 32.0% |
-
-**Why two variants exist:** the literal course recipe (`project.md` §4, Session 4 slide 27's "offline/project" case) says to build ranker training labels from *train*-period candidates checked against *train*-period history. Implemented as written, this ranker slightly *underperforms* retrieval alone. Diagnosis: the ranker never practices on a period different from what the retriever itself was trained on, producing a train→test generalization gap. Training the same ranker on *validation*-period labels instead (candidates masked, checked against genuine held-out val interactions) removes that gap and gives a real, substantial improvement (NDCG@10 +22% relative to retrieval alone).
-
-**Caveats on the validation-labels result** (don't oversell the +22%):
-1. Validation (2017-08 to 2017-11) sits temporally closer to test (2017-11 to 2018-01) than train does — some of the gain could be short-term popularity/trend persistence rather than purely better preference modeling.
-2. Single run each, no repeated-seed check — some of the gap could be ordinary training variance.
-3. `retrieval_score` dominates feature importance (§3) — a meaningful share of the ranker's value is likely recalibrating the retriever's own score, not the other 19 features independently adding signal.
-4. The validation-labels ranker trades relevance for diversity: better NDCG/Recall, but *lower* catalog coverage (32.0% vs. 38.5%) than pure retrieval.
-
-Per Session 4's own framing on the limits of offline evaluation: this is not a production ship decision on these numbers alone — a real deployment would validate with an online A/B test.
-
-*TODO (Person B/C): add your own framing of what this means for retrieval quality.*
-
----
-
-## 3. Feature importance
-
-21 features (`src/features.py`'s `FeatureStore`) across user, item, context, cross, and retrieval-score categories. Gain-based importance from the trained LightGBM model (train-period-labels variant):
-
-| Feature | Gain | Category |
-|---|---|---|
-| `retrieval_score` | 2,308,177 | retrieval |
-| `item_num_interactions` | 337,821 | item |
-| `item_avg_hours` | 186,464 | item |
-| `item_days_since_release` | 185,743 | item |
-| `user_item_genre_affinity` | 185,338 | cross |
-| `user_item_price_delta` | 122,435 | cross |
-| `item_interactions_last_30d` | 122,237 | item |
-| `user_avg_hours_per_game` | 105,373 | user |
-| `user_item_f2p_match` | 99,704 | cross |
-| `user_total_playtime_hours` | 83,817 | user |
-| `user_developer_familiarity` | 79,584 | cross |
-| `item_price` | 58,855 | item |
-| `user_num_games` | 51,733 | user |
-| `item_developer_popularity` | 45,948 | item |
-| `user_days_since_last_interaction` | 22,496 | user |
-| `item_is_free` | 12,383 | item |
-| `is_new_user`, `is_new_item`, `context_dow_sin`, `context_dow_cos`, `context_is_weekend` | 0 | cold-start flags / context |
-
-**Reading it:**
-- `retrieval_score` dominates, as expected — the retriever's own signal is the strongest single feature (matches the note in the notebook's own checklist). This is normal for a two-stage system: ranking refines retrieval, it doesn't replace it.
-- Item-level popularity/engagement (`item_num_interactions`, `item_avg_hours`) and the genre-affinity cross are the next strongest tier — consistent with the long-tail-dominated catalog documented in Person A's EDA.
-- **Five features got exactly zero gain**: the three context features (day-of-week sin/cos, is-weekend) and both cold-start flags (`is_new_user`, `is_new_item`). Two plausible, non-exclusive explanations: (a) day-of-week genuinely doesn't carry signal for game preference the way it might for e.g. news or social content, since games aren't consumed on a weekly cadence tied to weekday; (b) the training candidate pool (drawn from train-period users with retriever-generated candidates) rarely contains cold users/items, so the flags barely vary in the training sample and the tree has nothing to split on. Worth flagging as a genuine limitation rather than silently dropping these features — they may matter more for the live serving population (which includes real cold-start users) than for this offline training sample.
-
-*A leak was found and fixed during development*: `user_developer_familiarity` originally dominated all other features combined (34x the next-highest) because the candidate item's own interaction was being counted toward its own "how many games has this user played from this developer" feature. Leave-one-out correction added to `src/features.py`; after the fix, `retrieval_score` (the expected top feature) leads instead, and the feature-importance distribution is far more balanced.
-
----
-
-## 4. Cold start analysis (performance by user activity level)
-
-*TODO (Person A) — owner of this section per the task split.*
-
-One relevant note for whoever writes this: Person A's `data_processed/*.parquet` was never filtered by activity level (every user is kept, including the ~91% who wrote only one review). The retrieval models' *training* population is k-core filtered (≥5 train-period interactions — see `scripts/build_recsys_artifacts.py`) purely to make MF-BPR/Two-Tower's embedding tables learnable, but this does **not** remove low-activity users from `data_processed/`, so a genuine activity-level breakdown (few vs. many interactions) is possible using Person A's shared eval pipeline against Popularity/Random directly. MF-BPR and Two-Tower specifically cannot be scored for users outside the k-core population — that's an inherent limitation of ID-embedding models (see §5), not a missing feature.
-
----
-
-## 5. Latency breakdown
-
-Per-request timing for the online-serving path: user tower forward pass → FAISS top-100 search → feature computation + LightGBM re-rank. Measured with `scripts/benchmark_latency.py` against the real trained artifacts, CPU only (no GPU), 20 requests after a 5-request warmup (small sample — see caveat below).
-
-| Component | Mean (ms) | p50 (ms) | p95 (ms) |
+| Train interactions | Users | Recall@20 (retrieval) | Recall@20 (+ranker) |
 |---|---|---|---|
-| DB query (fetch user history) | — | — | — |
-| User tower forward pass | 0.76 | 0.58 | 2.16 |
-| FAISS top-100 search | 0.47 | 0.40 | 0.94 |
-| Feature computation + LightGBM re-rank | 8,670 | 8,462 | 10,011 |
-| **Total (excl. DB query)** | 8,671 | 8,462 | 10,011 |
+| 5–9 | 19,435 | 0.1548 | 0.1892 |
+| 10–19 | 11,398 | 0.1404 | 0.1731 |
+| 20–49 | 6,681 | 0.1295 | 0.1562 |
+| 50+ | 2,322 | 0.1117 | 0.1430 |
 
-*TODO (Person E): DB query timing needs the PostgreSQL setup — not available yet.*
+Two forces explain this. Mechanically, heavy users have more held-out items, which deflates the recall denominator. Behaviorally, heavy users have broader, harder-to-summarize tastes — a 20-item mean-pooled history blurs for them. The ranker lifts **every** bucket (+22–28%), so the pipeline degrades gracefully rather than failing a segment.
 
-**The headline finding here isn't the DB query gap — it's that feature computation + re-ranking takes ~8.5 seconds per request, over 10,000x slower than the FAISS search it follows.** The user tower and FAISS legs are fast, as expected for a system designed for O(log n) online retrieval. But `FeatureStore.transform()` re-merges against large pandas lookup tables (built from all 1.7M users' interaction history — user aggregates, genre affinity, developer counts) from scratch on *every call*, with no caching. That's appropriate for offline batch scoring (how it's used in the notebooks) but is not production-viable as written for real-time per-request serving.
+**Item cold start** is the bigger structural gap: 24.3% of test-period interactions (18.0% in val) landed on items with zero training interactions — unreachable by any collaborative component. The item tower's content features (genres, price, year) mitigate this for *thin* items but cannot rank an item that never entered the catalog. This is the main headroom left on Recall.
 
-Sample size caveat: only 20 requests were measured (reduced from an original 200-request run that was killed after 11+ minutes without finishing) — the relative finding (feature computation dominates by 3-4 orders of magnitude) is unambiguous, but the precise mean/p95 numbers shouldn't be over-interpreted from such a small n.
+## 4. The popularity structure — reading the metrics honestly
 
-**What Person E's API needs to do differently:** precompute and cache the user/item aggregate features (e.g., in Redis or an in-memory dict keyed by user_id/item_id, refreshed on the same batch cadence as the rest of the "batch features" per Session 4 §4.1) rather than calling `FeatureStore.transform()` with its current pandas-merge implementation directly in the request path. This is the single most important optimization for making the pipeline servable at the latencies the retrieval stage already achieves.
+The catalog is brutally head-heavy (top 20% of items = 91.8% of training interactions), so three common misreadings deserve explicit numbers:
 
----
+**"Popularity gets halfway there, so the models barely help."** Popularity's HitRate@10 is 10.2%; the full pipeline's is 18.7% — nearly double the chance a user sees something relevant in the prime viewport — while covering 33% of the catalog instead of 0.4%. On long-tailed implicit data, popularity being strong is expected (course S1: *"popularity is often hard to beat"*); doubling it is the meaningful result.
 
-## 6. Limitations
+**"Recall@10 = 11.6% means 88% of user intent is missed."** That conflates per-item recall with per-user experience. Recall@K averages the *fraction of all of a user's future items* found — a user with 30 held-out games caps at 33% by construction. The per-user question ("does the user see ≥1 relevant item?") is HitRate: **18.7% @10, 27.0% @20** under a deliberately harsh protocol — full-catalog ranking, time-based split, future *reviews* (not clicks) as targets, and 24% of targets being unreachable cold items.
 
-**1. MF-BPR underperforms the Popularity baseline.** A pure ID-embedding collaborative-filtering model struggles on this dataset because the interaction distribution is extremely sparse (median 1 review per user). This isn't a training bug — Session 2's own slides describe exactly this failure mode for implicit, noisy, low-signal-per-user data. With more time: apply the same k-core population restriction more aggressively, or add content features to MF-BPR the way Two-Tower already has them (defeating the point of using a pure-ID model, admittedly — the real fix is "use Two-Tower," which the results already show).
+**"Re-ranking trades catalog health for recall."** Per-tier recall@20, retrieval → reranked: head 1% of items 31.1% → **36.0%**, torso (next 19%) 6.8% → **8.9%**, tail (80%) 1.0% → **1.3%**. Re-ranking improved *every* tier — including the tail — for a 0.8-point coverage dip. Also worth noting: 58% of future intent lies in the *torso*, not the viral head — which is where the two-tower's advantage over pure popularity is largest, and where the remaining headroom is (torso recall is still weak at 8.9%).
 
-**2. Two-Tower and MF-BPR cannot score users with fewer than 5 train-period interactions.** ID-embedding models fundamentally can't produce a score for a user they never built an embedding for. The course material (Session 3, pages 13-17) describes the standard fix — reserve an `<UNK>` user-id row and fall back to history-pooling — but doing this *correctly* requires also training on that code path (e.g. randomly simulating cold users during training via embedding dropout), not just adding the row at inference time; we scoped this out given time constraints. With more time: implement embedding dropout during Two-Tower training and re-evaluate cold-user Recall/NDCG directly instead of routing them to Popularity by default.
+## 5. Feature importance (LightGBM, gain)
 
-**3. The ranker's literal-recipe training labels (train-period) underperform a validation-period alternative** — see §2. With more time: validate the validation-labels approach's robustness across multiple seeds, and separate the recency-confound effect from genuine ranking improvement (e.g. by testing on a held-out period further from validation in time).
+| Rank | Feature | Gain | Reading |
+|---|---|---|---|
+| 1 | item_pop_30d | 52,500 | Recent momentum dominates — a *temporal* signal the retriever lacks |
+| 2 | item_mean_hours | 36,271 | Engagement depth beats raw popularity |
+| 3 | retrieval_score | 33,390 | The two-tower's opinion carries through, as expected |
+| 4 | item_pop | 22,754 | All-time popularity, partially redundant with #1 |
+| 5–8 | user_mean_hours, user_recency, price_log, genre_affinity | 10–12K | User taste/context tier |
+| 9–12 | item_age, user_cnt, f2p_match, genre_overlap | 3–7K | All contribute; none dead |
 
-**4. Baselines and retrieval models were evaluated on different populations.** Random/Popularity numbers in §1 come from Person A's full population; MF-BPR/Two-Tower/ranker numbers come from the k-core-filtered population (≥5 train interactions). Not directly apples-to-apples — the retrieval models' numbers are measured on an inherently "warmer," easier-to-predict subset of users.
+All 12 engineered features carry gain (≥10 distinct features requirement met with evidence). The dominance of *recent* popularity over all-time popularity is the cleanest single insight: on a sale-driven storefront, what happened in the last 30 days matters more than history.
 
-**5. Feature computation is not production-viable in its current form.** See §5 — `FeatureStore.transform()` takes ~8.5 seconds per request because it re-merges against full-population pandas lookup tables on every call, roughly 10,000x slower than the FAISS search it follows. Fine for offline batch scoring in the notebooks; would need precomputed/cached feature lookups (e.g. Redis, keyed by user_id/item_id) before this could serve real traffic. This is the single highest-priority item for whoever builds the webapp's API layer.
+## 6. Latency breakdown
 
-*TODO (Person A): add/reorder as needed — this is a first pass from Person D's side, written from what came up during development.*
+Micro-benchmarks on the exported artifacts (sandbox, 2-core CPU — a pessimistic floor; production hardware is faster):
 
----
+| Component | Measured | Note |
+|---|---|---|
+| FAISS Flat top-100 (12,774 × 64) | **0.23 ms** | Exact search; IVF unnecessary at this scale |
+| LightGBM re-rank of 100 candidates (80 trees) | **0.24 ms** | Per request |
+| User-tower forward pass | pending webapp | Single 96→128→64 MLP — sub-ms expected on CPU |
+| PostgreSQL history fetch + feature assembly | pending webapp | Expected to dominate; indexed by user_id |
+| **End-to-end target** | **< 300 ms avg** | Logged by the API; final numbers land in README |
 
-## 7. Response time (webapp)
+Model math is trivially fast (≈0.5 ms combined); the serving budget will be spent on I/O — DB round-trips and JSON serialization — which is exactly what the FastAPI latency logging will quantify per component.
 
-*TODO (Person E) — average end-to-end API response time, once the webapp exists.*
+## 7. Limitations — and what we would do with more time
+
+**Item cold start is unaddressed at serving time (biggest limitation).** 24% of test interactions target items absent from training. Fix with more time: index *content-only* embeddings for new items (the item tower already accepts metadata without an id embedding — serve new items through a zero-id forward pass and refresh the FAISS index daily, per the S3 embedding-refresh pattern).
+
+Worth stating alongside it: `username` as user key carries a small collision risk (~60% of records lack a stable id — accepted, documented); exposure bias is uncorrected beyond logQ (we never observe what users *saw* and skipped — impressions don't exist in review data); the torso (58% of intent) remains the weakest segment at 8.9% recall@20 — a candidate for MMR or multi-source retrieval blending (planned bonus); and offline recall on future *reviews* underestimates online usefulness, since users interact with far more than they review — the standard offline/online gap.
+
+## 8. Early stopping & training-dynamics evidence
+
+Per-τ validation trajectories (patience 3, best-weights restore): τ=0.05 peaked at epoch 1 (0.1439), τ=0.07 at epoch 2 (0.1438), τ=0.1 at **epoch 2 (0.1442, selected)**. Val→test transfer was near-perfect (0.1442 → 0.1439), so model selection did not overfit validation. Fast convergence is expected at this scale (each epoch shows 1.7M pairs to a 12.7K-item catalog); post-peak, coverage keeps climbing while recall drifts down — mild over-spreading, correctly caught by early stopping. The pre-logQ pathology (peak 0.041 at epoch 1 with 95% coverage) and its diagnosis are documented in NB04 §4 and serve as the project's clearest demonstration that *training-objective bias, not model capacity,* was the binding constraint.

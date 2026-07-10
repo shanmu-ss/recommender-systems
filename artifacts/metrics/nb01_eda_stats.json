@@ -1,0 +1,60 @@
+{
+ "clean": {
+  "n0": 7793069,
+  "n1": 7793069,
+  "n2": 6960043,
+  "n3": 6889728
+ },
+ "meta_match": 1.0,
+ "date_range_full": [
+  "2010-10-15",
+  "2018-01-05"
+ ],
+ "before": {
+  "rows": 6889728,
+  "users": 2567538,
+  "items": 15474
+ },
+ "after": {
+  "rows": 5000000,
+  "users": 2067822,
+  "items": 15458,
+  "start": "2015-04-12",
+  "end": "2018-01-05"
+ },
+ "sparsity": 0.9998435759414557,
+ "top20pct_share": 0.918123,
+ "median_per_user": 1.0,
+ "median_per_item": 27.0,
+ "peak_month": "2017-11-01",
+ "peak_ratio": 2.7547075656330167,
+ "top10": {
+  "Team Fortress 2": 94564,
+  "Fallout 4": 48042,
+  "Rust": 44415,
+  "Grand Theft Auto V": 41847,
+  "Undertale": 40308,
+  "Warframe": 38860,
+  "Garry's Mod": 33661,
+  "Robocraft": 33067,
+  "Life is Strange - Episode 1": 31556,
+  "ARK: Survival Evolved": 30558
+ },
+ "split": {
+  "seed": 42,
+  "cap": 5000000,
+  "cutoff_train_end": "2017-08-26",
+  "cutoff_val_end": "2017-11-23",
+  "n_users": 152452,
+  "n_items": 12774,
+  "n_train": 1745230,
+  "n_val": 125150,
+  "n_test": 81879,
+  "val_cold_item_rate": 0.1801,
+  "test_cold_item_rate": 0.2432,
+  "val_new_user_rate": 0.7164,
+  "test_new_user_rate": 0.7587,
+  "eval_users_val": 52570,
+  "eval_users_test": 39836
+ }
+}
