@@ -112,6 +112,10 @@ items = games[games["item_id"].isin(item_vocab)].copy()
 items["iidx"] = item_to_idx.loc[items["item_id"]].values
 items["app_name"] = items["title"]
 items["price_num"] = items["price"]
+# Yomi's clean_games() already coerces "Free to Play"-style strings to 0.0
+# (see src/data.py _coerce_price), so price == 0 alone is sufficient here --
+# no separate "contains 'free'" text check needed.
+items["is_free"] = items["price"] == 0
 items["release_year"] = items["release_date"].dt.year
 items["early_access"] = items["item_id"].map(early_access).fillna(False)
 items = items.sort_values("iidx").reset_index(drop=True)

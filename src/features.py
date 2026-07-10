@@ -186,14 +186,35 @@ def compute_genre_match_score(pairs, games, genre_affinity):
     return scores.reindex(pairs.index, fill_value=0.0)
 
 
-def compute_developer_familiarity(pairs, games, user_developer_counts):
-    """Count of the user's past interactions with this item's developer."""
+def compute_developer_familiarity(pairs, games, user_developer_counts, own_interactions=None):
+    """Count of the user's past interactions with this item's developer,
+    leave-one-out: if the candidate item itself is one of the user's own
+    train interactions, its own contribution is excluded.
+
+    Without this, a candidate that IS a genuine positive gets its own
+    interaction counted toward "how many games has this user played from
+    this developer" -- since per-(user, developer) counts are often small
+    (1-3), that +1 can dominate the count for positives specifically. This
+    only matters when candidates include the user's own train items (as
+    ranker training rows do, per the literal course recipe -- serving-time
+    candidates from a real retriever already exclude seen items, so the
+    correction is a no-op there).
+    """
     item_dev = games.set_index("item_id")["developer"]
     tmp = pairs[["user_id", "item_id"]].copy()
     tmp["developer"] = tmp["item_id"].map(item_dev)
     merged = tmp.merge(user_developer_counts, on=["user_id", "developer"], how="left")
     merged.index = pairs.index
-    return merged["count"].fillna(0.0)
+    count = merged["count"].fillna(0.0)
+
+    if own_interactions is not None:
+        pair_idx = pd.MultiIndex.from_arrays([pairs["user_id"], pairs["item_id"]])
+        own_idx = pd.MultiIndex.from_arrays(
+            [own_interactions["user_id"], own_interactions["item_id"]]
+        )
+        is_own = pd.Series(pair_idx.isin(own_idx), index=pairs.index)
+        count = (count - is_own.astype(float)).clip(lower=0.0)
+    return count
 
 
 def compute_price_delta(pairs, item_price, user_avg_spend):
@@ -230,6 +251,7 @@ class FeatureStore:
             interactions, games, self.reference_date, self.halflife_days
         )
         self.user_developer_counts = compute_user_developer_counts(interactions, games)
+        self.own_interactions = interactions[["user_id", "item_id"]].reset_index(drop=True)
         self.item_price = self.item_features["item_price"]
 
         # cold-start defaults: category/global average, never zero (Session 4, slide 17)
@@ -273,7 +295,7 @@ class FeatureStore:
             pairs, self.games, self.genre_affinity
         ).values
         out["user_developer_familiarity"] = compute_developer_familiarity(
-            pairs, self.games, self.user_developer_counts
+            pairs, self.games, self.user_developer_counts, own_interactions=self.own_interactions
         ).values
         user_spend = pairs["user_id"].map(self.user_avg_spend).fillna(self._global_avg_spend)
         out["user_item_price_delta"] = (out["item_price"].values - user_spend.values)

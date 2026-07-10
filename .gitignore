@@ -16,6 +16,10 @@ data_processed/
 *.json.gz
 *.csv
 *.parquet
+# ...except small result summaries under artifacts/ (ablation tables, final
+# comparison table, feature importance) -- these ARE tracked so results are
+# visible without re-running training.
+!artifacts/**/*.csv
 
 # Model artifacts / checkpoints (large binaries only -- small result
 # summaries under artifacts/metrics/, artifacts/*/config.json etc. ARE

@@ -1,0 +1,30 @@
+{
+  "features": [
+    "user_total_playtime_hours",
+    "user_num_games",
+    "user_avg_hours_per_game",
+    "user_days_since_last_interaction",
+    "item_num_interactions",
+    "item_interactions_last_30d",
+    "item_avg_hours",
+    "item_price",
+    "item_is_free",
+    "item_days_since_release",
+    "item_developer_popularity",
+    "context_dow_sin",
+    "context_dow_cos",
+    "context_is_weekend",
+    "user_item_genre_affinity",
+    "user_item_price_delta",
+    "user_developer_familiarity",
+    "user_item_f2p_match",
+    "retrieval_score",
+    "is_new_item",
+    "is_new_user"
+  ],
+  "retriever": "two_tower",
+  "k_candidates": 100,
+  "train_cutoff": "2017-08-05",
+  "seed": 42,
+  "best_iteration": 390
+}
