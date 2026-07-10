@@ -16,3 +16,12 @@ pyarrow==21.0.0
 jupyter==1.1.1
 nbconvert==7.17.1
 ipykernel==6.31.0
+
+# Person B/C — retrieval (MF-BPR, two-tower), FAISS indexing
+torch
+faiss-cpu
+scikit-learn
+
+# Person D — ranking
+lightgbm
+tqdm
