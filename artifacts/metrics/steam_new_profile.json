@@ -1,0 +1,61 @@
+{
+ "file_gb": 4.273159526,
+ "rows": 7793069,
+ "users": 2567538,
+ "items": 15474,
+ "date_range": [
+  "2010-10-15",
+  "2018-01-05"
+ ],
+ "hours_missing_pct": 0.0034052053176996124,
+ "hours_median": 15.300000190734863,
+ "hours_p90": 231.0,
+ "hours_zero_pct": 0.0005581641844777051,
+ "exact_dupes": 833026,
+ "meta_match_pct": 1.0,
+ "top10": [
+  {
+   "game": "Team Fortress 2",
+   "reviews": 183666
+  },
+  {
+   "game": "Rust",
+   "reviews": 102203
+  },
+  {
+   "game": "Borderlands 2",
+   "reviews": 72805
+  },
+  {
+   "game": "Fallout 4",
+   "reviews": 70809
+  },
+  {
+   "game": "Grand Theft Auto V",
+   "reviews": 59107
+  },
+  {
+   "game": "Undertale",
+   "reviews": 57629
+  },
+  {
+   "game": "Portal 2",
+   "reviews": 56084
+  },
+  {
+   "game": "DayZ",
+   "reviews": 54910
+  },
+  {
+   "game": "Warframe",
+   "reviews": 54005
+  },
+  {
+   "game": "Robocraft",
+   "reviews": 52057
+  }
+ ],
+ "peak_month": "2017-11-01",
+ "peak_count": 377512,
+ "reviews_per_user_median": 1.0
+}

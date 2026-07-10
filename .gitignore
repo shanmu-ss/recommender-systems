@@ -1,0 +1,24 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# data & artifacts (large — keep out of git)
+data/
+*.json.gz
+*.parquet
+*.npy
+*.index
+checkpoints/
+models/*.txt
+
+# misc
+.DS_Store
+.env
+
+
+# local
+ipynb_checkpoints
+IMPLEMENTATION_PLAN.md
+*.parquet
