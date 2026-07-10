@@ -1,57 +1,77 @@
-# recommender-systems
+# Steam Real-Time Recommender System
 
-Real-time recommendation system built on the Steam dataset (McAuley Lab) — retrieval (MF-BPR, two-tower), ranking (LightGBM), and a live-serving demo webapp.
+End-to-end recommendation system on the [UCSD McAuley Lab Steam dataset](https://cseweb.ucsd.edu/~jmcauley/datasets.html#steam_data):
+retrieval (**MF-BPR**, **Two-Tower** — from scratch in PyTorch, indexed with **FAISS**), ranking (**LightGBM LambdaRank**),
+served live via **FastAPI + PostgreSQL + Streamlit** with `docker compose up`.
 
-## Setup
+## Environment setup (uv)
 
-1. **Clone the repo and create a conda environment**
-   ```bash
-   git clone <repo-url>
-   cd recommender-systems
-   conda create -n steam-recsys python=3.10 -y
-   conda activate steam-recsys
-   ```
-   (Already have a conda env you use for everything? `conda activate my-env` works too — just make sure it's the only env active, e.g. run `conda deactivate` first if you've also got a venv/other env layered on top, to avoid PATH conflicts between them.)
+Requires [uv](https://docs.astral.sh/uv/). One-time install on Windows (PowerShell):
 
-2. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Download the dataset**
-
-   From https://cseweb.ucsd.edu/~jmcauley/datasets.html#steam_data, download:
-   - **Version 2: Review Data** → save as `dataset/steam_reviews.json.gz`
-   - **Version 2: Item metadata** → save as `dataset/steam_games.json.gz`
-
-   (Not Version 1 — it lacks per-interaction timestamps needed for the mandatory time-based split. See [PERSON_A_SUMMARY.md](PERSON_A_SUMMARY.md) for why.)
-
-## Generate the processed data
-
-Run the data prep notebook end-to-end — it loads the raw files, cleans them, applies the positive-interaction threshold, subsamples to the 5M cap, builds the time-based train/val/test split, and runs the Random/Popularity baselines:
-
-```bash
-jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_preparation_person_a.ipynb
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-(Or open `notebooks/01_data_preparation_person_a.ipynb` in Jupyter/Colab and run all cells — takes ~8-10 minutes, mostly spent parsing the 7.79M-row raw review file.)
+Then, from this folder (`C:\dev\recommended_system\repo\recommender-systems`):
 
-This produces, under `data_processed/` (gitignored — not committed, share via the team Drive folder):
+```powershell
+uv sync                 # creates .venv with Python 3.11 + all project & dev dependencies
+uv run jupyter lab      # launch JupyterLab to open the notebooks
+```
 
-| File | Contents |
+Useful extras:
+
+```powershell
+uv run python -m ipykernel install --user --name recsys --display-name "Python (recsys)"   # register kernel for VS Code / Jupyter
+uv add <package>        # add a new dependency (updates pyproject.toml + uv.lock)
+uv sync --upgrade       # refresh lockfile to latest compatible versions
+```
+
+## Dataset
+
+Local files live in `../../dataset/` (not committed). All four verified against the published UCSD statistics:
+
+| File | Records | Role |
+|---|---|---|
+| `steam_games.json` (V2) | 32,135 games | Item metadata (genres, tags, price, developer, release date) |
+| `australian_user_reviews.json` (V1) | 25,799 users / 59,305 reviews | Timestamped review interactions |
+| `australian_users_items.json` (V1) | 88,310 users / 5,153,209 ownership rows | Playtime — implicit signal strength |
+| `bundle_data.json` | 615 bundles | Optional bundle co-occurrence features |
+
+Citations: Kang & McAuley (ICDM 2018) · Wan & McAuley (RecSys 2018) · Pathak, Gupta & McAuley (SIGIR 2017).
+
+## Notebooks
+
+| Notebook | Purpose |
 |---|---|
-| `games_clean.parquet` | Cleaned item metadata |
-| `reviews_clean_full.parquet` | Full cleaned+deduped interaction pool (pre-cap) |
-| `reviews_clean_subsampled.parquet` | Final 5M positive interactions used for modeling |
-| `train.parquet` / `val.parquet` / `test.parquet` | Time-based splits |
+| `notebooks/00_dataset_assessment.ipynb` | Profile all 4 raw files: schema, coverage, distributions, cross-file consistency, split-readiness |
 
-See [PERSON_A_SUMMARY.md](PERSON_A_SUMMARY.md) for the results and which file each team member's model should use.
+## Run the webapp (Docker)
 
-## Repo structure
+Requires Docker Desktop and the trained artifacts (run notebooks 01–05 first, or use the committed `artifacts/` bundle).
+
+```powershell
+cd app
+docker compose up --build
+```
+
+First boot builds the images (torch CPU wheel ~200 MB), seeds PostgreSQL with 12,774 items + 1.95M dataset interactions (~1–2 min, one-time), then:
+
+| Service | URL |
+|---|---|
+| Streamlit frontend | http://localhost:8501 |
+| FastAPI + Swagger | http://localhost:8000/docs |
+| Latency metrics | http://localhost:8000/metrics/latency |
+
+Sign in with a **demo persona** (real test-period dataset users — trained user-tower path), **create an account** to go through the cold-start onboarding wizard (genre picks → top-played game picks → pick-mean embedding), or **continue anonymous** for the popularity fallback. Every card shows the model that produced it; the footer shows per-component latency (db / tower / faiss / rank).
+
+## Repo layout
 
 ```
-src/            shared code: data loading/cleaning, time split, eval pipeline, baselines
-notebooks/      narrated notebooks (the project's main deliverable/report)
-dataset/        raw downloaded files (gitignored)
-data_processed/ generated parquet artifacts (gitignored)
+notebooks/    # 00 assessment → 01 EDA & split → 02 baselines → 03 MF-BPR → 04 two-tower → 05 ranking
+src/          # shared code (frozen eval pipeline, data parsing)
+app/          # db/init.sql · api/ (FastAPI + serving core) · frontend/ (Streamlit) · docker-compose.yml
+artifacts/    # model exports + serving bundle (generated by notebooks, not committed)
+ANALYSIS.md   # ablation, cold start, feature importance, latency, limitations
+APPROACHES.md # key approach + validated results per notebook (defense prep)
 ```

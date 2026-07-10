@@ -1,0 +1,34 @@
+{
+ "random_val": {
+  "Recall@10": 0.00069,
+  "Recall@20": 0.00155,
+  "Recall@50": 0.00425,
+  "NDCG@10": 0.00034,
+  "Coverage@20": 1.0,
+  "n_eval_users": 52570.0
+ },
+ "random_test": {
+  "Recall@10": 0.00078,
+  "Recall@20": 0.00159,
+  "Recall@50": 0.0039,
+  "NDCG@10": 0.00042,
+  "Coverage@20": 1.0,
+  "n_eval_users": 39836.0
+ },
+ "popularity_val": {
+  "Recall@10": 0.07114,
+  "Recall@20": 0.11219,
+  "Recall@50": 0.17826,
+  "NDCG@10": 0.04537,
+  "Coverage@20": 0.00423,
+  "n_eval_users": 52570.0
+ },
+ "popularity_test": {
+  "Recall@10": 0.06013,
+  "Recall@20": 0.1141,
+  "Recall@50": 0.1916,
+  "NDCG@10": 0.03407,
+  "Coverage@20": 0.00423,
+  "n_eval_users": 39836.0
+ }
+}

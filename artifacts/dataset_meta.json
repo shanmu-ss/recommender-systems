@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "cap": 5000000,
+  "cutoff_train_end": "2017-08-26",
+  "cutoff_val_end": "2017-11-23",
+  "n_users": 152452,
+  "n_items": 12774,
+  "n_train": 1745230,
+  "n_val": 125150,
+  "n_test": 81879,
+  "test_cold_item_rate": 0.2432,
+  "val_cold_item_rate": 0.1801
+}
