@@ -1,0 +1,15 @@
+{
+  "seed": 42,
+  "cap": 5000000,
+  "min_user_interactions": 5,
+  "n_users_before_k_core": 1755103,
+  "cutoff_train_end": "2017-08-05",
+  "cutoff_val_end": "2017-11-22",
+  "n_users": 151992,
+  "n_items": 11899,
+  "n_train": 1703099,
+  "n_val": 124714,
+  "n_test": 83995,
+  "val_cold_rate": 0.7658,
+  "test_cold_rate": 0.8202
+}
