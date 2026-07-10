@@ -26,5 +26,5 @@
   "k_candidates": 100,
   "train_cutoff": "2017-08-05",
   "seed": 42,
-  "best_iteration": 390
+  "best_iteration": 400
 }
