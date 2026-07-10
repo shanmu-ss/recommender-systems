@@ -4,6 +4,15 @@ End-to-end recommendation system on the [UCSD McAuley Lab Steam dataset](https:/
 retrieval (**MF-BPR**, **Two-Tower** — from scratch in PyTorch, indexed with **FAISS**), ranking (**LightGBM LambdaRank**),
 served live via **FastAPI + PostgreSQL + Streamlit** with `docker compose up`.
 
+## Team
+
+| Person | Role |
+|---|---|
+| **Junior** | Data & evaluation — EDA, time-based split, shared metrics pipeline, baselines, cold-start analysis, `ANALYSIS.md` (final comparison + limitations) |
+| **Abdallah Khaled** | Retrieval — MF-BPR (NB03) and Two-Tower + FAISS (NB04) |
+| **Sangeetha Radjavel** | Ranking — feature engineering + LightGBM LambdaRank (NB05), ablation & feature importance in `ANALYSIS.md` |
+| **Shanmuga Perumal** | Webapp — PostgreSQL, FastAPI, Streamlit, Docker Compose, latency logging |
+
 ## Environment setup (uv)
 
 Requires [uv](https://docs.astral.sh/uv/). One-time install on Windows (PowerShell):
@@ -42,9 +51,14 @@ Citations: Kang & McAuley (ICDM 2018) · Wan & McAuley (RecSys 2018) · Pathak, 
 
 ## Notebooks
 
-| Notebook | Purpose |
-|---|---|
-| `notebooks/00_dataset_assessment.ipynb` | Profile all 4 raw files: schema, coverage, distributions, cross-file consistency, split-readiness |
+| Notebook | Owner | Purpose |
+|---|---|---|
+| `notebooks/00_dataset_assessment.ipynb` | Junior | Profile all 4 raw files: schema, coverage, distributions, cross-file consistency, split-readiness |
+| `notebooks/01_data_prep_eda_split.ipynb` | Junior | Clean data, EDA, time-based split, k-core filter |
+| `notebooks/02_baselines_eval.ipynb` | Junior | Frozen eval protocol + Random & Popularity baselines |
+| `notebooks/03_mf_bpr.ipynb` | Abdallah | MF-BPR from scratch |
+| `notebooks/04_two_tower_faiss.ipynb` | Abdallah | Two-tower retrieval + FAISS indexing |
+| `notebooks/05_ranking_lightgbm.ipynb` | Sangeetha | Feature engineering + LightGBM ranker |
 
 ## Retrieval and ranking notebooks
 
