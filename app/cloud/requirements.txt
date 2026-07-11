@@ -1,6 +1,7 @@
 streamlit>=1.38
-numpy>=1.26,<2.4
+numpy>=1.26
 pandas>=2.2
-faiss-cpu>=1.8,<1.12
+faiss-cpu>=1.8,<1.12; python_version < "3.12"
+faiss-cpu>=1.12;      python_version >= "3.12"
 lightgbm>=4.3
 requests>=2.31
