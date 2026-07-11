@@ -1,0 +1,4 @@
+,Recall@10,Recall@20,NDCG@10,Coverage@20
+two_tower (retrieval order),0.105,0.1657,0.0651,0.3853
+two_tower + LightGBM (train labels),0.0924,0.1438,0.0595,0.4049
+two_tower + LightGBM (val labels),0.1362,0.202,0.0793,0.3196

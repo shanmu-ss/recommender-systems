@@ -1,0 +1,27 @@
+# Project dependencies for the Steam Recommender System.
+#
+# Convention: pin exact versions (package==X.Y.Z) once installed, so every
+# team member and Colab run resolves the same environment. After installing
+# a new package, add it here with `pip freeze | grep <package>` rather than
+# a loose version range.
+#
+# Add entries below as they're installed.
+
+# Person A — data prep, EDA, evaluation pipeline
+pandas==2.3.3
+numpy==2.0.2
+matplotlib==3.9.4
+seaborn==0.13.2
+pyarrow==21.0.0
+jupyter==1.1.1
+nbconvert==7.17.1
+ipykernel==6.31.0
+
+# Person B/C — retrieval (MF-BPR, two-tower), FAISS indexing
+torch
+faiss-cpu
+scikit-learn
+
+# Person D — ranking
+lightgbm
+tqdm

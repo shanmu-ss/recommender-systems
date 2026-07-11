@@ -1,0 +1,27 @@
+{
+  "user_tower_forward": {
+    "mean_ms": 0.764,
+    "p50_ms": 0.576,
+    "p95_ms": 2.164,
+    "n_requests": 20
+  },
+  "faiss_search_top100": {
+    "mean_ms": 0.471,
+    "p50_ms": 0.401,
+    "p95_ms": 0.941,
+    "n_requests": 20
+  },
+  "lightgbm_rerank": {
+    "mean_ms": 8669.61,
+    "p50_ms": 8460.437,
+    "p95_ms": 10007.654,
+    "n_requests": 20
+  },
+  "total_excl_db_query": {
+    "mean_ms": 8670.845,
+    "p50_ms": 8461.64,
+    "p95_ms": 10010.591,
+    "n_requests": 20
+  },
+  "note": "DB query leg (fetch user history from PostgreSQL) not measured here -- needs Person E's webapp/DB, not yet available."
+}

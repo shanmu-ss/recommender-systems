@@ -37,3 +37,46 @@ IMPLEMENTATION_PLAN.md
 !artifacts/serving/personas.json
 !artifacts/serving/items.csv
 !artifacts/dataset_meta.json
+# Claude Code
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Data (large, gitignored — see README for download instructions)
+dataset/
+data_processed/
+*.json.gz
+*.csv
+*.parquet
+# ...except small result summaries under artifacts/ (ablation tables, final
+# comparison table, feature importance) -- these ARE tracked so results are
+# visible without re-running training.
+!artifacts/**/*.csv
+
+# Model artifacts / checkpoints (large binaries only -- small result
+# summaries under artifacts/metrics/, artifacts/*/config.json etc. ARE
+# tracked, so results are visible without re-running training)
+*.pt
+*.pth
+*.pkl
+*.npy
+*.faiss
+*.index
+checkpoints/
+models/*.txt
+
+# Environment / secrets
+.env
+*.env
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
