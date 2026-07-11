@@ -1,0 +1,82 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# data & artifacts (large — keep out of git)
+data/
+*.json.gz
+*.parquet
+*.npy
+*.index
+checkpoints/
+models/*.txt
+
+# misc
+.DS_Store
+.env
+
+
+# local
+ipynb_checkpoints
+IMPLEMENTATION_PLAN.md
+*.parquet
+
+# --- Streamlit Cloud deploy: un-ignore the serving artifacts the app needs (75 MB total) ---
+!artifacts/two_tower/item_emb.npy
+!artifacts/two_tower/user_emb.npy
+!artifacts/two_tower/item_item_top50.npy
+!artifacts/two_tower/genre_multihot.npy
+!artifacts/two_tower/genre_vocab.json
+!artifacts/ranker/lgbm.txt
+!artifacts/ranker/feature_spec.json
+!artifacts/serving/features.npz
+!artifacts/serving/user_prof.npy
+!artifacts/serving/last_hist.npy
+!artifacts/serving/personas.json
+!artifacts/serving/items.csv
+!artifacts/dataset_meta.json
+# Claude Code
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Data (large, gitignored — see README for download instructions)
+dataset/
+data_processed/
+*.json.gz
+*.csv
+*.parquet
+# ...except small result summaries under artifacts/ (ablation tables, final
+# comparison table, feature importance) -- these ARE tracked so results are
+# visible without re-running training.
+!artifacts/**/*.csv
+
+# Model artifacts / checkpoints (large binaries only -- small result
+# summaries under artifacts/metrics/, artifacts/*/config.json etc. ARE
+# tracked, so results are visible without re-running training)
+*.pt
+*.pth
+*.pkl
+*.npy
+*.faiss
+*.index
+checkpoints/
+models/*.txt
+
+# Environment / secrets
+.env
+*.env
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

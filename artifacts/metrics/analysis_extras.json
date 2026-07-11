@@ -1,0 +1,27 @@
+{
+ "note": "Computed 2026-07-10 from artifacts (candidates, splits, lgbm.txt) on the 39,836 test users. Rerank NDCG@10 reproduces NB05 exactly (0.06455), validating the feature_spec contract.",
+ "retrieval": {
+  "HitRate@10": 0.14863,
+  "HitRate@20": 0.22776,
+  "Recall@20": 0.14394,
+  "pos_hist_top20": [989, 852, 722, 645, 654, 549, 572, 550, 523, 499, 452, 494, 433, 419, 381, 399, 374, 355, 370, 377],
+  "tier_recall20": {"head1pct": 0.31149, "torso19pct": 0.06821, "tail80pct": 0.00996},
+  "tier_share_of_gt": {"head1pct": 0.28391, "torso19pct": 0.58368, "tail80pct": 0.13241},
+  "bucket_recall20": {"5-9": 0.15483, "10-19": 0.14042, "20-49": 0.12947, "50+": 0.11174},
+  "bucket_n": {"5-9": 19435, "10-19": 11398, "20-49": 6681, "50+": 2322}
+ },
+ "rerank": {
+  "HitRate@10": 0.18654,
+  "HitRate@20": 0.26976,
+  "Recall@20": 0.17635,
+  "NDCG@10": 0.06455,
+  "pos_hist_top20": [914, 1355, 1013, 862, 877, 782, 711, 684, 620, 561, 560, 492, 475, 475, 375, 413, 413, 416, 396, 348],
+  "tier_recall20": {"head1pct": 0.36028, "torso19pct": 0.08851, "tail80pct": 0.01264},
+  "bucket_recall20": {"5-9": 0.18919, "10-19": 0.17308, "20-49": 0.15620, "50+": 0.14301}
+ },
+ "popularity_hitrate": {"HitRate@10": 0.10234, "HitRate@20": 0.18345},
+ "latency_microbench_sandbox_2core": {
+  "faiss_flat_top100_ms": 0.23,
+  "lightgbm_rerank_100cand_80trees_ms": 0.24
+ }
+}

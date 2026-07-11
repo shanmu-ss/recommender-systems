@@ -1,0 +1,48 @@
+[project]
+name = "recommender-systems"
+version = "0.1.0"
+description = "Real-time Steam game recommendation system: retrieval (MF-BPR, Two-Tower) + ranking (LightGBM) + serving (FastAPI, PostgreSQL, Streamlit)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    # data & analysis
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "scikit-learn>=1.4",
+    "tqdm>=4.66",
+    # models
+    "torch>=2.2",
+    "faiss-cpu>=1.8,<1.12",
+    "lightgbm>=4.3",
+    # serving stack
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "streamlit>=1.33",
+    "sqlalchemy>=2.0",
+    "psycopg2-binary>=2.9",
+    "requests>=2.31",
+]
+
+[dependency-groups]
+dev = [
+    "jupyterlab>=4.1",
+    "ipykernel>=6.29",
+    "ipywidgets>=8.1",
+]
+
+[tool.uv]
+package = false
+
+# On Windows, PyPI's torch wheel is CPU-only. Pull the CUDA 12.6 build from
+# PyTorch's own index instead (requires an NVIDIA GPU with driver >= 528;
+# check with `nvidia-smi`). Linux/Colab keep the default PyPI resolution.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
