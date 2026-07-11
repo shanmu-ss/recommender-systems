@@ -10,9 +10,16 @@ import os
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 
 API = os.environ.get("API_URL", "http://localhost:8000")
 st.set_page_config(page_title="SteamRec", page_icon="🎮", layout="wide")
+
+# graceful tile for 404'd Steam CDN art (delisted games) — quote-free data URI
+PH = ("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 460 215%27>"
+      "<rect width=%27460%27 height=%27215%27 fill=%27%2316202e%27/>"
+      "<text x=%27230%27 y=%27118%27 font-size=%2724%27 fill=%27%233d5a7e%27 text-anchor=%27middle%27 "
+      "font-family=%27sans-serif%27>SteamRec</text></svg>")
 
 C = {"bg": "#171a21", "panel": "#1b2838", "card": "#1e2c40", "line": "#2a3f5a", "line2": "#2f4763",
      "text": "#c7d5e0", "bright": "#e7eef5", "muted": "#8f98a0", "dim": "#5f7183",
@@ -51,14 +58,33 @@ div[data-baseweb="select"] > div {{ background: #171f2c; border-color: {C['line'
   background: {C['panel']}; display: flex; }}
 .hero img {{ width: 46%; object-fit: cover; }}
 .mono {{ font-family: 'IBM Plex Mono', monospace; }}
+.badge, .stButton > button, .latency, .gsub span {{ white-space: nowrap; }}
+.gsub span:first-child {{ overflow: hidden; text-overflow: ellipsis; }}
+.latency {{ overflow-x: auto; }}
 </style>""", unsafe_allow_html=True)
+
+components.html(f"""<script>
+try {{
+  const pdoc = window.parent.document;
+  if (!window.parent.__srImgGuard) {{
+    window.parent.__srImgGuard = true;
+    pdoc.addEventListener('error', (e) => {{
+      const t = e.target;
+      if (t && t.tagName === 'IMG' && (t.src || '').includes('steamstatic')) {{
+        t.onerror = null;
+        t.src = "{PH}";
+      }}
+    }}, true);
+  }}
+}} catch (err) {{}}
+</script>""", height=0)
 
 ss = st.session_state
 ss.setdefault("token", None)
 ss.setdefault("username", None)
 ss.setdefault("profile", "anonymous")
 ss.setdefault("onboarded", False)
-ss.setdefault("view", "home")   # land on the store: anonymous home = popularity (required behavior)
+ss.setdefault("view", os.environ.get("LANDING", "home"))  # home = popularity store (spec); LANDING=login for a gate-first demo
 ss.setdefault("last_latency", None)
 ss.setdefault("ob_genres", [])
 ss.setdefault("ob_picks", set())
@@ -99,7 +125,7 @@ def card_html(it):
     genres = " · ".join(it.get("genres", [])[:2])
     return (f"<a class='gcard' href='?item={it['iidx']}' target='_self'>"
             f"<img src='{it['image']}' loading='lazy' "
-            f"onerror=\"this.style.display='none'\">"
+            f"onerror=\"this.onerror=null;this.src='{PH}'\">"
             f"<div class='gname'>{it['name']}</div>"
             f"<div class='gsub'><span>{genres}</span>{price_str(it)}</div></a>")
 
@@ -156,7 +182,7 @@ def nav():
 def game_dialog(iidx: int):
     it = api("GET", f"/items/{iidx}")
     st.markdown(f"<img src='{it['image']}' style='width:100%;border-radius:10px' "
-                f"onerror=\"this.style.display='none'\">", unsafe_allow_html=True)
+                f"onerror=\"this.onerror=null;this.src='{PH}'\">", unsafe_allow_html=True)
     st.markdown(f"### {it['name']}")
     meta = " · ".join(filter(None, [" / ".join(it.get("genres", [])),
                                     str(it.get("year") or ""), it.get("developer") or ""]))
@@ -243,7 +269,7 @@ def view_onboarding():
             for k, it in enumerate(items):
                 with cols[k % 4]:
                     st.markdown(f"<img src='{it['image']}' style='width:100%;border-radius:8px' "
-                                f"onerror=\"this.style.display='none'\">", unsafe_allow_html=True)
+                                f"onerror=\"this.onerror=null;this.src='{PH}'\">", unsafe_allow_html=True)
                     picked = it["iidx"] in ss.ob_picks
                     if st.button(("✓ " if picked else "") + it["name"][:26], key=f"pick-{g}-{it['iidx']}",
                                  type="primary" if picked else "secondary", use_container_width=True):
@@ -273,7 +299,7 @@ def view_home():
     hero = data.get("hero")
     if hero:
         st.markdown(
-            f"<div class='hero'><img src='{hero['image']}' onerror=\"this.style.display='none'\">"
+            f"<div class='hero'><img src='{hero['image']}' onerror=\"this.onerror=null;this.src='{PH}'\">"
             f"<div style='padding:22px 26px;flex:1'>"
             f"<span class='badge'>{hero['model']}</span>"
             f"<div style='font-size:26px;font-weight:800;color:#fff;margin:10px 0 4px'>{hero['name']}</div>"
@@ -305,7 +331,7 @@ def view_discover():
     left, right = st.columns([1.4, 1])
     with left:
         st.markdown(f"<img src='{it['image']}' style='width:100%;border-radius:12px' "
-                    f"onerror=\"this.style.display='none'\">", unsafe_allow_html=True)
+                    f"onerror=\"this.onerror=null;this.src='{PH}'\">", unsafe_allow_html=True)
     with right:
         st.markdown(f"<span class='badge'>{it['model']}</span>", unsafe_allow_html=True)
         st.markdown(f"<div style='font-size:24px;font-weight:800;color:#fff;margin-top:8px'>{it['name']}</div>",

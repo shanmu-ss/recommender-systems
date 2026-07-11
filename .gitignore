@@ -22,3 +22,18 @@ models/*.txt
 ipynb_checkpoints
 IMPLEMENTATION_PLAN.md
 *.parquet
+
+# --- Streamlit Cloud deploy: un-ignore the serving artifacts the app needs (75 MB total) ---
+!artifacts/two_tower/item_emb.npy
+!artifacts/two_tower/user_emb.npy
+!artifacts/two_tower/item_item_top50.npy
+!artifacts/two_tower/genre_multihot.npy
+!artifacts/two_tower/genre_vocab.json
+!artifacts/ranker/lgbm.txt
+!artifacts/ranker/feature_spec.json
+!artifacts/serving/features.npz
+!artifacts/serving/user_prof.npy
+!artifacts/serving/last_hist.npy
+!artifacts/serving/personas.json
+!artifacts/serving/items.csv
+!artifacts/dataset_meta.json
