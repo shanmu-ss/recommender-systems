@@ -4,15 +4,6 @@ End-to-end recommendation system on the [UCSD McAuley Lab Steam dataset](https:/
 retrieval (**MF-BPR**, **Two-Tower** — from scratch in PyTorch, indexed with **FAISS**), ranking (**LightGBM LambdaRank**),
 served live via **FastAPI + PostgreSQL + Streamlit** with `docker compose up`.
 
-## Team
-
-| Person | Role |
-|---|---|
-| **Junior** | Data & evaluation — EDA, time-based split, shared metrics pipeline, baselines, cold-start analysis, `ANALYSIS.md` (final comparison + limitations) |
-| **Abdallah Khaled** | Retrieval — MF-BPR (NB03) and Two-Tower + FAISS (NB04) |
-| **Sangeetha Radjavel** | Ranking — feature engineering + LightGBM LambdaRank (NB05), ablation & feature importance in `ANALYSIS.md` |
-| **Shanmuga Perumal** | Webapp — PostgreSQL, FastAPI, Streamlit, Docker Compose, latency logging |
-
 ## Environment setup (uv)
 
 Requires [uv](https://docs.astral.sh/uv/). One-time install on Windows (PowerShell):
